@@ -75,8 +75,9 @@
     <p style="margin:0 0 12px;font-size:14px">Servono la <b>posizione GPS</b> (per calcolare il percorso del sole) e i <b>sensori di movimento</b> (per misurare l'inclinazione e la direzione del pannello).</p>
     <button id="btnStart">Consenti posizione e sensori</button>
     <div id="startErr" class="err"></div>
-    <details style="margin-top:12px">
+    <details id="manualBox" style="margin-top:12px">
       <summary>Inserisci la posizione a mano</summary>
+      <p class="note">Esempi: Milano 45.46 / 9.19 · Roma 41.90 / 12.50 · Napoli 40.85 / 14.27 · Torino 45.07 / 7.69 · Palermo 38.12 / 13.36</p>
       <div class="inputs">
         <input id="latIn" type="number" inputmode="decimal" step="any" placeholder="Latitudine (es. 45.46)">
         <input id="lonIn" type="number" inputmode="decimal" step="any" placeholder="Longitudine (es. 9.19)">
@@ -565,7 +566,10 @@
       p => setLocation(p.coords.latitude, p.coords.longitude),
       err => {
         $('btnStart').textContent = 'Riprova';
-        $('startErr').textContent = 'Posizione non disponibile (' + err.message + '). Puoi inserirla a mano qui sotto.';
+        $('startErr').innerHTML = err.code === 1
+          ? '<b>Posizione bloccata dall\'iPhone.</b><br>1) Impostazioni → Privacy e sicurezza → Localizzazione → <b>Siti web di Safari</b> → "Mentre usi l\'app".<br>2) In Safari tocca ≡ accanto all\'indirizzo → Impostazioni sito web → Posizione: <b>Consenti</b>.<br>3) Ricarica la pagina.<br>Oppure inserisci la posizione a mano qui sotto (basta la città).'
+          : 'Posizione non disponibile (' + err.message + '). Puoi inserirla a mano qui sotto.';
+        $('manualBox').open = true;
       },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   });
