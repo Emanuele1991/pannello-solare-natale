@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1020">
+<title>Pannello Solare Natalizio</title>
+<style>
+  :root {
+    --bg: #0b1020; --card: #151b31; --line: #2a3352; --text: #eef1fa; --muted: #9aa3c0;
+    --gold: #ffc94a; --green: #3ddc84; --orange: #ff8a3d; --red: #ff5c6c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 520px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 32px); }
+  h1 { font-size: 22px; margin: 4px 0 4px; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; font-weight: 600; }
+  button { font: inherit; border: 0; border-radius: 12px; padding: 14px 18px; width: 100%;
+    background: var(--gold); color: #1b1400; font-weight: 700; cursor: pointer; }
+  button.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .seg { display: flex; gap: 6px; background: #0f1428; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { background: transparent; color: var(--muted); padding: 9px 6px; font-size: 13px; font-weight: 600; border-radius: 9px; }
+  .seg button.on { background: var(--line); color: var(--text); }
+  .targets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .big { font-size: 40px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 18px; font-weight: 600; color: var(--muted); }
+  .lbl { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 4px 0; }
+  .row span:first-child { color: var(--muted); }
+  .instr { font-size: 20px; font-weight: 700; text-align: center; margin: 6px 0 2px; min-height: 28px; }
+  .instr.ok { color: var(--green); }
+  .gauges { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .gauge { background: #0f1428; border-radius: 14px; padding: 10px; text-align: center; }
+  .gauge svg { width: 100%; height: auto; display: block; }
+  .gauge .val { font-size: 15px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .gauge .hint { font-size: 13px; color: var(--muted); min-height: 36px; }
+  .gauge.ok { outline: 2px solid var(--green); }
+  .eff { margin-top: 12px; }
+  .bar { height: 12px; background: #0f1428; border-radius: 6px; overflow: hidden; }
+  .bar > div { height: 100%; width: 0; background: var(--orange); transition: width .2s, background .2s; }
+  .hidden { display: none !important; }
+  #liveMode { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px);
+    background: var(--red); color: #fff; transition: background .25s; }
+  #liveMode.near { background: #d98a00; }
+  #liveMode.ok { background: #13a454; }
+  #liveMode .lmArrow { font-size: 120px; line-height: 1; font-weight: 900; }
+  #liveMode .lmTilt { font-size: 96px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+  #liveMode .lmTarget { font-size: 20px; opacity: .9; margin-top: 6px; }
+  #liveMode .lmHint { font-size: 30px; font-weight: 800; margin-top: 18px; }
+  #liveMode .lmDir { font-size: 18px; margin-top: 14px; opacity: .95; min-height: 24px; }
+  #liveMode .lmBtns { position: absolute; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); display: flex; gap: 10px; }
+  #liveMode .lmBtns button { background: rgba(0,0,0,.25); color: #fff; font-weight: 600; }
+  .err { color: var(--red); font-size: 14px; margin-top: 8px; }
+  input { font: inherit; width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: #0f1428; color: var(--text); }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  ol { padding-left: 20px; margin: 0; } ol li { margin-bottom: 6px; font-size: 14px; }
+  .phone-diagram { display: block; margin: 8px auto 4px; max-width: 280px; }
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🎄☀️ Pannello solare natalizio</h1>
+  <p class="sub">Trova direzione e inclinazione ideali per caricare al massimo i pannellini delle luci di Natale.</p>
+
+  <section id="start" class="card">
+    <h2>Per iniziare</h2>
+    <p style="margin:0 0 12px;font-size:14px">Servono la <b>posizione GPS</b> (per calcolare il percorso del sole) e i <b>sensori di movimento</b> (per misurare l'inclinazione e la direzione del pannello).</p>
+    <button id="btnStart">Consenti posizione e sensori</button>
+    <div id="startErr" class="err"></div>
+    <details style="margin-top:12px">
+      <summary>Inserisci la posizione a mano</summary>
+      <div class="inputs">
+        <input id="latIn" type="number" inputmode="decimal" step="any" placeholder="Latitudine (es. 45.46)">
+        <input id="lonIn" type="number" inputmode="decimal" step="any" placeholder="Longitudine (es. 9.19)">
+      </div>
+      <button class="secondary" id="btnManual" style="margin-top:8px">Usa questa posizione</button>
+    </details>
+  </section>
+
+  <section id="results" class="hidden">
+    <div class="seg" id="period">
+      <button data-p="today">Oggi</button>
+      <button data-p="30" class="on">Prossimi 30 giorni</button>
+      <button data-p="solstice">Giorno più corto</button>
+    </div>
+
+    <div class="card">
+      <h2>Posizione ideale</h2>
+      <div class="targets">
+        <div>
+          <div class="lbl">Orienta verso</div>
+          <div class="big" id="tAz">–</div>
+          <div class="note" id="tAzTxt" style="margin-top:4px"></div>
+        </div>
+        <div>
+          <div class="lbl">Inclinazione</div>
+          <div class="big" id="tTilt">–</div>
+          <div class="note" style="margin-top:4px">dall'orizzontale</div>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="row"><span>Posizione</span><span id="locTxt">–</span></div>
+        <div class="row"><span>Ore di luce (oggi)</span><span id="dayTxt">–</span></div>
+        <div class="row"><span>Sole a mezzogiorno (oggi)</span><span id="noonTxt">–</span></div>
+        <div class="row"><span>Guadagno rispetto a pannello piatto</span><span id="gainTxt">–</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="live">
+      <h2>Regola il pannello</h2>
+      <svg class="phone-diagram" viewBox="0 0 280 110" aria-hidden="true">
+        <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#ffc94a"/></marker></defs>
+        <line x1="10" y1="100" x2="270" y2="100" stroke="#2a3352" stroke-width="2"/>
+        <g transform="rotate(-30 70 100)">
+          <rect x="70" y="94" width="150" height="6" fill="#2b4a8b" stroke="#4d74c9"/>
+          <rect x="110" y="87" width="70" height="7" rx="3" fill="#ddd"/>
+          <circle cx="174" cy="90.5" r="1.8" fill="#555"/>
+        </g>
+        <line x1="200" y1="100" x2="200" y2="27" stroke="#4a557a" stroke-width="2"/>
+        <text x="206" y="18" fill="#9aa3c0" font-size="10">bordo alto ↗</text>
+        <text x="186" y="62" fill="#9aa3c0" font-size="10" text-anchor="end">iPhone</text>
+        <line x1="40" y1="70" x2="8" y2="70" stroke="#ffc94a" stroke-width="2" marker-end="url(#ar)"/>
+        <text x="8" y="62" fill="#ffc94a" font-size="11">☀️ verso il sole</text>
+      </svg>
+      <ol id="howto">
+        <li>Appoggia l'iPhone <b>sul pannello</b>, schermo in su, in verticale.</li>
+        <li>La <b>parte alta del telefono</b> deve puntare verso il <b>bordo più alto</b> del pannello.</li>
+        <li>Togli la cover magnetica se ne hai una e tieniti lontano da oggetti metallici (disturbano la bussola).</li>
+      </ol>
+
+      <div id="sensorOff" class="note hidden">Sensori non disponibili su questo dispositivo: usa i valori qui sopra con una bussola e un goniometro.</div>
+
+      <div id="sensorOn" class="hidden">
+        <div class="instr" id="instr">Appoggia il telefono…</div>
+        <div class="gauges">
+          <div class="gauge" id="gAz">
+            <svg viewBox="0 0 120 120" id="compass"></svg>
+            <div class="val" id="cAz">–</div>
+            <div class="hint" id="hAz"></div>
+          </div>
+          <div class="gauge" id="gTilt">
+            <svg viewBox="0 0 120 120" id="tiltG"></svg>
+            <div class="val" id="cTilt">–</div>
+            <div class="hint" id="hTilt"></div>
+          </div>
+        </div>
+        <button id="btnLive" style="margin-top:14px">🔊 Modalità live a schermo intero</button>
+        <p class="note">Segnali sonori come il sensore di parcheggio: <b>bip acuti = alza</b>, <b>bip gravi = abbassa</b>, più veloci quando sei vicino, <b>suono continuo + voce "Perfetto"</b> quando l'inclinazione è giusta. Utile perché da dietro il pannello non vedi lo schermo. Alza il volume e togli il silenzioso.</p>
+        <div class="eff">
+          <div class="row"><span>Energia raccolta rispetto all'ideale</span><b id="effTxt">–</b></div>
+          <div class="bar"><div id="effBar"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Consigli</h2>
+      <ol>
+        <li>Evita le ombre tra le 10 e le 14: in inverno il sole è basso e anche una ringhiera o un vaso possono oscurare il pannello.</li>
+        <li>Se l'ombra arriva da un lato, ruota il pannello di 10–20° verso il lato libero: perdi poco.</li>
+        <li>Pulisci il pannello da polvere, brina e neve: conta più di qualche grado di inclinazione.</li>
+        <li>Con cielo spesso nuvoloso conviene un'inclinazione un po' più bassa (la luce diffusa arriva dall'alto).</li>
+      </ol>
+      <details style="margin-top:12px">
+        <summary>Correzione bussola (avanzato)</summary>
+        <p class="note">La bussola dell'iPhone usa il nord magnetico. In Italia la differenza con il nord geografico è di circa +3°/+5° e incide meno dell'1% sull'energia raccolta. Se vuoi, inserisci la declinazione magnetica (gradi, positiva verso Est).</p>
+        <input id="declIn" type="number" inputmode="decimal" step="0.1" value="0">
+      </details>
+    </div>
+  </section>
+</main>
+
+<div id="liveMode" class="hidden" role="status" aria-live="polite">
+  <div class="lmArrow" id="lmArrow">▲</div>
+  <div class="lmTilt" id="lmTilt">–</div>
+  <div class="lmTarget" id="lmTarget"></div>
+  <div class="lmHint" id="lmHint"></div>
+  <div class="lmDir" id="lmDir"></div>
+  <div class="lmBtns">
+    <button id="btnSound">🔊 Suono attivo</button>
+    <button id="btnExit">Esci</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const D = Math.PI / 180;
+  const $ = id => document.getElementById(id);
+  const state = { lat: null, lon: null, period: '30', samples: null, best: null, decl: 0,
+                  n: null, sensorsOn: false, haveAbsolute: false, lastOk: false };
+
+  // ---------- Sun position (NOAA low-precision) ----------
+  function sunPos(date, lat, lon) {
+    const n = date.getTime() / 86400000 + 2440587.5 - 2451545.0;
+    const L = (280.460 + 0.9856474 * n) % 360;
+    const g = ((357.528 + 0.9856003 * n) % 360) * D;
+    const lam = (L + 1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D;
+    const eps = (23.439 - 0.0000004 * n) * D;
+    const ra = Math.atan2(Math.cos(eps) * Math.sin(lam), Math.cos(lam));
+    const dec = Math.asin(Math.sin(eps) * Math.sin(lam));
+    const gmst = ((18.697374558 + 24.06570982441908 * n) % 24 + 24) % 24;
+    const H = (gmst * 15 + lon) * D - ra;
+    const la = lat * D;
+    const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(H));
+    let az = Math.atan2(-Math.sin(H) * Math.cos(dec),
+                        Math.sin(dec) * Math.cos(la) - Math.cos(dec) * Math.sin(la) * Math.cos(H));
+    az = (az / D + 360) % 360;
+    return { alt: alt / D, az, dec: dec / D };
+  }
+
+  // Simple clear-sky model (Meinel + isotropic diffuse)
+  function irradiance(altDeg) {
+    if (altDeg <= 0) return null;
+    const am = 1 / (Math.sin(altDeg * D) + 0.50572 * Math.pow(altDeg + 6.07995, -1.6364));
+    const dni = 1361 * Math.pow(0.7, Math.pow(am, 0.678));
+    const dhi = 0.1 * dni + 20 * Math.sin(altDeg * D);
+    return { dni, dhi, ghi: dni * Math.sin(altDeg * D) + dhi };
+  }
+
+  function daysForPeriod(p) {
+    const now = new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (p === 'today') return [base];
+    if (p === 'solstice') {
+      // Winter solstice of the hemisphere (sun path repeats yearly, so the year barely matters)
+      return [state.lat >= 0 ? new Date(now.getFullYear(), 11, 21) : new Date(now.getFullYear(), 5, 21)];
+    }
+    const out = [];
+    for (let i = 0; i < 30; i += 2) out.push(new Date(base.getTime() + i * 86400000));
+    return out;
+  }
+
+  function buildSamples() {
+    const days = daysForPeriod(state.period);
+    const s = []; // [E, N, U, dni, dhi, ghi]
+    for (const d of days) {
+      for (let m = 0; m < 1440; m += 10) {
+        const t = new Date(d.getTime() + m * 60000);
+        const p = sunPos(t, state.lat, state.lon);
+        const ir = irradiance(p.alt);
+        if (!ir) continue;
+        const ca = Math.cos(p.alt * D);
+        s.push([ca * Math.sin(p.az * D), ca * Math.cos(p.az * D), Math.sin(p.alt * D), ir.dni, ir.dhi, ir.ghi]);
+      }
+    }
+    return s;
+  }
+
+  function normalFrom(tiltDeg, azDeg) {
+    const t = tiltDeg * D, a = azDeg * D;
+    return [Math.sin(t) * Math.sin(a), Math.sin(t) * Math.cos(a), Math.cos(t)];
+  }
+
+  function energy(n, samples) {
+    const ct = n[2];
+    const skyF = (1 + ct) / 2, gndF = 0.2 * (1 - ct) / 2;
+    let e = 0;
+    for (const x of samples) {
+      const c = n[0] * x[0] + n[1] * x[1] + n[2] * x[2];
+      e += (c > 0 ? c * x[3] : 0) + x[4] * skyF + x[5] * gndF;
+    }
+    return e;
+  }
+
+  function optimise() {
+    const S = state.samples;
+    let best = { e: -1, tilt: 0, az: 180 };
+    for (let az = 0; az < 360; az += 5)
+      for (let tilt = 0; tilt <= 90; tilt += 2) {
+        const e = energy(normalFrom(tilt, az), S);
+        if (e > best.e) best = { e, tilt, az };
+      }
+    const c = { ...best };
+    for (let az = c.az - 5; az <= c.az + 5; az += 0.5)
+      for (let tilt = Math.max(0, c.tilt - 2); tilt <= Math.min(90, c.tilt + 2); tilt += 0.5) {
+        const e = energy(normalFrom(tilt, az), S);
+        if (e > best.e) best = { e, tilt, az: (az + 360) % 360 };
+      }
+    best.flat = energy([0, 0, 1], S);
+    return best;
+  }
+
+  const dirNames = ['Nord', 'Nord-Est', 'Est', 'Sud-Est', 'Sud', 'Sud-Ovest', 'Ovest', 'Nord-Ovest'];
+  const dirName = az => dirNames[Math.round(((az % 360) + 360) % 360 / 45) % 8];
+  const wrap180 = a => ((a + 540) % 360) - 180;
+  const fmtTime = d => d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+  function dayInfo() {
+    const now = new Date();
+    const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    let rise = null, set = null, maxAlt = -90, prev = null;
+    for (let m = 0; m <= 1440; m += 2) {
+      const t = new Date(base.getTime() + m * 60000);
+      const p = sunPos(t, state.lat, state.lon);
+      if (prev !== null && prev <= -0.833 && p.alt > -0.833) rise = t;
+      if (prev !== null && prev > -0.833 && p.alt <= -0.833) set = t;
+      if (p.alt > maxAlt) maxAlt = p.alt;
+      prev = p.alt;
+    }
+    return { rise, set, maxAlt };
+  }
+
+  function recompute() {
+    state.samples = buildSamples();
+    state.best = optimise();
+    const b = state.best;
+    $('tAz').innerHTML = Math.round(b.az) + '<small>°</small>';
+    $('tAzTxt').textContent = dirName(b.az) + ' (geografico)';
+    $('tTilt').innerHTML = Math.round(b.tilt) + '<small>°</small>';
+    $('locTxt').textContent = state.lat.toFixed(3) + ', ' + state.lon.toFixed(3);
+    const di = dayInfo();
+    if (di.rise && di.set) {
+      const h = (di.set - di.rise) / 3600000;
+      $('dayTxt').textContent = `${fmtTime(di.rise)}–${fmtTime(di.set)} (${Math.floor(h)}h ${Math.round((h % 1) * 60)}m)`;
+    } else $('dayTxt').textContent = di.maxAlt > 0 ? 'Sole sempre sopra l\'orizzonte' : 'Notte polare';
+    $('noonTxt').textContent = Math.round(di.maxAlt) + '° sopra l\'orizzonte';
+    $('gainTxt').textContent = '+' + Math.round((b.e / b.flat - 1) * 100) + '%';
+    $('results').classList.remove('hidden');
+    drawStatic();
+  }
+
+  // ---------- Gauges ----------
+  function drawStatic() {
+    const b = state.best;
+    let c = '<circle cx="60" cy="60" r="52" fill="none" stroke="#2a3352" stroke-width="2"/>';
+    for (let i = 0; i < 360; i += 30) {
+      const a = i * D, r1 = i % 90 ? 47 : 43;
+      c += `<line x1="${60 + r1 * Math.sin(a)}" y1="${60 - r1 * Math.cos(a)}" x2="${60 + 52 * Math.sin(a)}" y2="${60 - 52 * Math.cos(a)}" stroke="#4a557a" stroke-width="2"/>`;
+    }
+    [['N', 0], ['E', 90], ['S', 180], ['O', 270]].forEach(([l, a]) =>
+      c += `<text x="${60 + 34 * Math.sin(a * D)}" y="${60 - 34 * Math.cos(a * D) + 4}" fill="#9aa3c0" font-size="11" text-anchor="middle" font-weight="700">${l}</text>`);
+    c += `<g transform="rotate(${b.az} 60 60)"><path d="M60 4 L66 16 L54 16 Z" fill="#3ddc84"/></g>`;
+    c += `<g id="needle" transform="rotate(0 60 60)"><line x1="60" y1="60" x2="60" y2="14" stroke="#ff8a3d" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="60" r="5" fill="#ff8a3d"/></g>`;
+    $('compass').innerHTML = c;
+
+    const cx = 14, cy = 104, R = 92;
+    let t = `<path d="M${cx} ${cy - R} A${R} ${R} 0 0 1 ${cx + R} ${cy}" fill="none" stroke="#2a3352" stroke-width="2"/>`;
+    t += `<line x1="${cx}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="#4a557a" stroke-width="2"/>`;
+    for (let i = 0; i <= 90; i += 15) {
+      const a = i * D;
+      t += `<line x1="${cx + (R - 6) * Math.cos(a)}" y1="${cy - (R - 6) * Math.sin(a)}" x2="${cx + R * Math.cos(a)}" y2="${cy - R * Math.sin(a)}" stroke="#4a557a" stroke-width="2"/>`;
+    }
+    const ta = b.tilt * D;
+    t += `<line x1="${cx}" y1="${cy}" x2="${cx + R * Math.cos(ta)}" y2="${cy - R * Math.sin(ta)}" stroke="#3ddc84" stroke-width="3" stroke-dasharray="5 4"/>`;
+    t += `<line id="tiltNeedle" x1="${cx}" y1="${cy}" x2="${cx + R}" y2="${cy}" stroke="#ff8a3d" stroke-width="5" stroke-linecap="round"/>`;
+    $('tiltG').innerHTML = t;
+  }
+
+  function updateLive() {
+    if (!state.n || !state.best) return;
+    const n = state.n, b = state.best;
+    const tilt = Math.acos(Math.max(-1, Math.min(1, n[2]))) / D;
+    let az = (Math.atan2(n[0], n[1]) / D + state.decl + 360) % 360;
+    const dAz = wrap180(b.az - az), dTilt = b.tilt - tilt;
+    const azUnreliable = tilt < 5 || state.noCompass;
+
+    $('needle').setAttribute('transform', `rotate(${az} 60 60)`);
+    $('needle').style.opacity = azUnreliable ? 0.3 : 1;
+    const ta = Math.max(0, Math.min(90, tilt)) * D;
+    $('tiltNeedle').setAttribute('x2', 14 + 92 * Math.cos(ta));
+    $('tiltNeedle').setAttribute('y2', 104 - 92 * Math.sin(ta));
+    $('cAz').textContent = azUnreliable ? '—' : `${Math.round(az)}° ${dirName(az)}`;
+    $('cTilt').textContent = Math.round(tilt) + '°';
+
+    const azOk = !azUnreliable && Math.abs(dAz) <= 4;
+    // hysteresis: becomes OK within 2°, stops being OK beyond 3° (no flicker)
+    const tiltOk = Math.abs(dTilt) <= (state.tiltOk ? 3 : 2);
+    state.tiltOk = tiltOk;
+    $('gAz').classList.toggle('ok', azOk);
+    $('gTilt').classList.toggle('ok', tiltOk);
+    $('hAz').textContent = state.noCompass ? 'Bussola non disponibile' : azUnreliable ? 'Alza prima il pannello'
+      : azOk ? '✓ Direzione giusta'
+      : `Ruota il pannello in senso ${dAz > 0 ? 'orario' : 'antiorario'} di ${Math.round(Math.abs(dAz))}°`;
+    $('hTilt').textContent = tiltOk ? '✓ Inclinazione giusta'
+      : `${dTilt > 0 ? 'Alza' : 'Abbassa'} il pannello di ${Math.round(Math.abs(dTilt))}°`;
+
+    const instr = $('instr');
+    const allOk = azOk && tiltOk;
+    if (allOk) { instr.textContent = '✨ Perfetto! Fissa il pannello così'; instr.classList.add('ok'); }
+    else {
+      instr.classList.remove('ok');
+      instr.textContent = (!tiltOk && (azUnreliable || Math.abs(dTilt) > 10)) ? $('hTilt').textContent
+        : !azOk ? $('hAz').textContent : $('hTilt').textContent;
+    }
+    if (allOk && !state.lastOk && navigator.vibrate) navigator.vibrate(80);
+    state.lastOk = allOk;
+
+    if (live.on) updateLiveMode(tilt, dTilt, tiltOk, dAz, azOk, azUnreliable);
+
+    const eff = energy(n, state.samples) / b.e;
+    const pct = Math.max(0, Math.min(100, eff * 100));
+    $('effTxt').textContent = Math.round(pct) + '%';
+    const bar = $('effBar');
+    bar.style.width = pct + '%';
+    bar.style.background = pct >= 97 ? 'var(--green)' : pct >= 85 ? 'var(--gold)' : 'var(--orange)';
+  }
+
+  // ---------- Device orientation ----------
+  // W3C frame: R = Rz(alpha)·Rx(beta)·Ry(gamma). Screen normal (device +Z) in East-North-Up.
+  function onOrient(ev, absoluteEvent) {
+    let alpha;
+    if (typeof ev.webkitCompassHeading === 'number' && !isNaN(ev.webkitCompassHeading)) {
+      alpha = 360 - ev.webkitCompassHeading; // iOS
+    } else if (absoluteEvent || ev.absolute) {
+      alpha = ev.alpha;
+      if (alpha != null) state.haveAbsolute = true;
+    } else {
+      if (state.haveAbsolute) return; // ignore relative events when absolute ones are available
+      alpha = ev.alpha;
+    }
+    if (ev.beta == null || ev.gamma == null) return;
+    // No compass: inclination still works (it only needs gravity), direction does not
+    state.noCompass = alpha == null;
+    if (alpha == null) alpha = 0;
+    const a = alpha * D, b = ev.beta * D, g = ev.gamma * D;
+    const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    const raw = [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg];
+    // Low-pass filter on the vector (no angle wrap issues)
+    const k = 0.15;
+    state.n = state.n ? state.n.map((v, i) => v + k * (raw[i] - v)) : raw;
+    const len = Math.hypot(...state.n); state.n = state.n.map(v => v / len);
+    if (!state.sensorsOn) {
+      state.sensorsOn = true;
+      $('sensorOn').classList.remove('hidden');
+      $('sensorOff').classList.add('hidden');
+    }
+  }
+
+  let listening = false;
+  async function enableSensors() {
+    // iOS: requestPermission must be called directly inside the tap handler
+    const perm = (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
+      ? DeviceOrientationEvent.requestPermission().catch(e => e.message) : Promise.resolve('granted');
+    if (!listening) {
+      listening = true;
+      window.addEventListener('deviceorientationabsolute', e => onOrient(e, true));
+      window.addEventListener('deviceorientation', e => onOrient(e, false));
+    }
+    const r = await perm;
+    setTimeout(() => {
+      if (state.sensorsOn) return;
+      if (r !== 'granted') $('sensorOff').textContent = 'Permesso sensori negato. Su iPhone: chiudi la scheda, riapri la pagina e premi "Consenti" quando Safari lo chiede.';
+      $('sensorOff').classList.remove('hidden');
+    }, 2500);
+    try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (_) {}
+  }
+
+  function loop() { updateLive(); requestAnimationFrame(loop); }
+
+  // ---------- Live mode: full screen + parking-sensor beeps + voice ----------
+  const live = { on: false, sound: true, ctx: null, nextBeep: 0, toneOsc: null, lastSpeak: 0, wasOk: false, dTilt: null };
+
+  function beep(freq, dur) {
+    const c = live.ctx; if (!c) return;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, c.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+    o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + dur + 0.02);
+  }
+  function setTone(on) {
+    const c = live.ctx; if (!c) return;
+    if (on && !live.toneOsc) {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = 1046; g.gain.value = 0.25;
+      o.connect(g).connect(c.destination); o.start();
+      live.toneOsc = o; live.toneGain = g;
+    } else if (!on && live.toneOsc) {
+      live.toneOsc.stop(); live.toneOsc = null;
+    }
+  }
+  function say(text) {
+    if (!live.sound || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'it-IT'; u.rate = 1.05;
+    speechSynthesis.speak(u);
+    live.lastSpeak = performance.now();
+  }
+
+  function soundTick() {
+    if (!live.on) return;
+    const now = performance.now();
+    if (live.sound && live.dTilt != null) {
+      if (live.wasOk) setTone(now - live.okSince < 700); // short confirmation tone, then quiet
+      else {
+        setTone(false);
+        if (now >= live.nextBeep) {
+          const d = Math.abs(live.dTilt);
+          beep(live.dTilt > 0 ? 1320 : 440, 0.07); // high = raise, low = lower
+          live.nextBeep = now + Math.max(90, Math.min(1000, d * 45));
+        }
+      }
+    } else setTone(false);
+    setTimeout(soundTick, 30);
+  }
+
+  function updateLiveMode(tilt, dTilt, tiltOk, dAz, azOk, azUnreliable) {
+    const lm = $('liveMode');
+    lm.classList.toggle('ok', tiltOk);
+    lm.classList.toggle('near', !tiltOk && Math.abs(dTilt) <= 8);
+    $('lmArrow').textContent = tiltOk ? '✓' : dTilt > 0 ? '▲' : '▼';
+    $('lmTilt').textContent = Math.round(tilt) + '°';
+    $('lmTarget').textContent = 'obiettivo ' + Math.round(state.best.tilt) + '°';
+    $('lmHint').textContent = tiltOk ? 'Inclinazione perfetta!'
+      : `${dTilt > 0 ? 'Alza' : 'Abbassa'} di ${Math.round(Math.abs(dTilt))}°`;
+    $('lmDir').textContent = azUnreliable ? ''
+      : azOk ? '🧭 Direzione giusta'
+      : `🧭 Ruota in senso ${dAz > 0 ? 'orario' : 'antiorario'} di ${Math.round(Math.abs(dAz))}°`;
+
+    live.dTilt = dTilt;
+    const now = performance.now();
+    if (tiltOk && !live.wasOk) {
+      live.okSince = now;
+      say(azOk || azUnreliable ? 'Perfetto, inclinazione giusta'
+        : `Inclinazione giusta. Ruota in senso ${dAz > 0 ? 'orario' : 'antiorario'} di ${Math.round(Math.abs(dAz))} gradi`);
+    } else if (!tiltOk && now - live.lastSpeak > 5000) {
+      say(`${dTilt > 0 ? 'Alza' : 'Abbassa'} di ${Math.round(Math.abs(dTilt))} gradi`);
+    } else if (tiltOk && !azOk && !azUnreliable && now - live.lastSpeak > 6000) {
+      say(`Ruota in senso ${dAz > 0 ? 'orario' : 'antiorario'} di ${Math.round(Math.abs(dAz))} gradi`);
+    }
+    live.wasOk = tiltOk;
+  }
+
+  $('btnLive').addEventListener('click', () => {
+    // Audio and speech must be unlocked inside a tap on iOS
+    if (!live.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) live.ctx = new AC(); }
+    if (live.ctx && live.ctx.state === 'suspended') live.ctx.resume();
+    live.on = true; live.wasOk = false; live.nextBeep = 0;
+    $('liveMode').classList.remove('hidden');
+    say('Modalità live attiva. Appoggia il telefono sul pannello');
+    soundTick();
+  });
+  $('btnExit').addEventListener('click', () => {
+    live.on = false; setTone(false);
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    $('liveMode').classList.add('hidden');
+  });
+  $('btnSound').addEventListener('click', () => {
+    live.sound = !live.sound;
+    $('btnSound').textContent = live.sound ? '🔊 Suono attivo' : '🔇 Suono spento';
+    if (!live.sound) { setTone(false); speechSynthesis.cancel(); }
+  });
+
+  function setLocation(lat, lon) {
+    state.lat = lat; state.lon = lon;
+    $('start').classList.add('hidden');
+    recompute();
+  }
+
+  $('btnStart').addEventListener('click', () => {
+    $('startErr').textContent = '';
+    enableSensors(); // must run inside the tap gesture on iOS
+    if (!navigator.geolocation) { $('startErr').textContent = 'GPS non disponibile: inserisci la posizione a mano.'; return; }
+    $('btnStart').textContent = 'Cerco la posizione…';
+    navigator.geolocation.getCurrentPosition(
+      p => setLocation(p.coords.latitude, p.coords.longitude),
+      err => {
+        $('btnStart').textContent = 'Riprova';
+        $('startErr').textContent = 'Posizione non disponibile (' + err.message + '). Puoi inserirla a mano qui sotto.';
+      },
+      { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+  });
+
+  $('btnManual').addEventListener('click', () => {
+    const lat = parseFloat($('latIn').value), lon = parseFloat($('lonIn').value);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) { $('startErr').textContent = 'Coordinate non valide.'; return; }
+    enableSensors();
+    setLocation(lat, lon);
+  });
+
+  $('period').addEventListener('click', e => {
+    const p = e.target.dataset.p; if (!p) return;
+    state.period = p;
+    [...$('period').children].forEach(b => b.classList.toggle('on', b.dataset.p === p));
+    recompute();
+  });
+
+  $('declIn').addEventListener('input', e => { state.decl = parseFloat(e.target.value) || 0; });
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
